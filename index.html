@@ -53,6 +53,26 @@
 </header>
 <main>
 
+  <section id="regSection">
+    <h2>🎟️ Join the Liberation — Register for GTD</h2>
+    <p class="sub">Enter your X handle and wallet to join the future GTD list. One handle, one wallet.</p>
+    <div id="regForm">
+      <label style="display:block;margin-bottom:6px;color:#9db894">X handle</label>
+      <input id="xHandle" type="text" placeholder="@yourhandle" style="width:100%;max-width:320px;padding:10px;border-radius:8px;border:1px solid #2a4a22;background:#0a0f0a;color:#e8f5e0;margin-bottom:12px">
+      <label style="display:block;margin-bottom:6px;color:#9db894">Wallet address (Robinhood Chain)</label>
+      <input id="walletAddr" type="text" placeholder="0x..." style="width:100%;max-width:420px;padding:10px;border-radius:8px;border:1px solid #2a4a22;background:#0a0f0a;color:#e8f5e0;margin-bottom:12px">
+      <br>
+      <button class="btn" id="btnRegister">Register for GTD</button>
+      <div class="cool" id="regMsg"></div>
+      <p class="note">Your X handle + wallet are saved on this device for now. Once the shared GTD list is connected, registrations will sync to it automatically.</p>
+    </div>
+    <div id="regDone" style="display:none">
+      <p>✅ Registered: <b id="regWho" style="color:#9dff57"></b></p>
+      <p class="note">Wallet: <span id="regWallet"></span> · Registered: <span id="regDate"></span></p>
+      <button class="btn ghost" id="btnChangeReg">Change registration</button>
+    </div>
+  </section>
+
   <section>
     <h2>🦍 Your Corrupted Ape — Vex</h2>
     <p class="sub">Care for Vex every day. Each act of care heals the corruption a little — and earns Liberation Points.</p>
@@ -183,6 +203,37 @@
     $('coolMsg').textContent = 'Checked in! Streak: ' + state.streak + ' day(s). +5 points.';
     save(); render();
   };
+  // ---------- GTD registration ----------
+  var reg = { x: '', wallet: '', at: '' };
+  try { var sr = JSON.parse(store.getItem('corruptedApesReg') || 'null'); if (sr) reg = sr; } catch(e){}
+  function renderReg(){
+    var done = reg.x && reg.wallet;
+    $('regForm').style.display = done ? 'none' : 'block';
+    $('regDone').style.display = done ? 'block' : 'none';
+    if (done) {
+      $('regWho').textContent = '@' + reg.x.replace(/^@/, '');
+      $('regWallet').textContent = reg.wallet;
+      $('regDate').textContent = reg.at;
+    }
+  }
+  $('btnRegister').onclick = function(){
+    var x = $('xHandle').value.trim().replace(/^@/, '');
+    var w = $('walletAddr').value.trim();
+    if (!/^[A-Za-z0-9_]{1,15}$/.test(x)) { $('regMsg').textContent = 'X handle tidak valid — 1-15 karakter, huruf/angka/underscore.'; return; }
+    if (!/^0x[0-9a-fA-F]{40}$/.test(w)) { $('regMsg').textContent = 'Alamat wallet tidak valid — harus 0x + 40 karakter hex.'; return; }
+    reg = { x: x, wallet: w.toLowerCase(), at: new Date().toISOString().slice(0,10) };
+    try { store.setItem('corruptedApesReg', JSON.stringify(reg)); } catch(e){}
+    $('regMsg').textContent = '';
+    renderReg();
+  };
+  $('btnChangeReg').onclick = function(){
+    $('xHandle').value = '@' + reg.x; $('walletAddr').value = reg.wallet;
+    reg = { x: '', wallet: '', at: '' };
+    try { store.removeItem('corruptedApesReg'); } catch(e){}
+    renderReg();
+  };
+  renderReg();
+
   function shareText(){
     return 'I have ' + state.points + ' Liberation Points freeing Vex in The Corrupted Apes! #CorruptedApes';
   }
