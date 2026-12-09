@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Corrupted Apes — Liberation Game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0f0a; color: #e8f5e0; font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.5; }
+  header { text-align: center; padding: 40px 16px 20px; background: linear-gradient(180deg, #0d1f0d, #0a0f0a); }
+  h1 { font-size: 2.4em; letter-spacing: 2px; color: #9dff57; text-shadow: 0 0 18px rgba(157,255,87,.5); }
+  .tagline { color: #b9d9a8; margin-top: 8px; font-size: 1.1em; }
+  .tagline b { color: #9dff57; }
+  main { max-width: 860px; margin: 0 auto; padding: 0 16px 60px; }
+  section { background: #111a10; border: 1px solid #2a4a22; border-radius: 14px; padding: 22px; margin-top: 24px; }
+  h2 { color: #9dff57; margin-bottom: 6px; font-size: 1.4em; }
+  .sub { color: #9db894; margin-bottom: 16px; }
+  .stats { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .stat { flex: 1; min-width: 130px; background: #0a0f0a; border: 1px solid #2a4a22; border-radius: 10px; padding: 12px; text-align: center; }
+  .stat .num { font-size: 1.8em; font-weight: bold; color: #9dff57; }
+  .stat .lbl { font-size: .85em; color: #9db894; }
+  .care-wrap { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  .vex-box { flex: 0 0 220px; text-align: center; }
+  .vex-box img { width: 220px; max-width: 100%; border-radius: 12px; border: 2px solid #3a6a2a; transition: filter .5s; }
+  .stage-label { margin-top: 10px; font-weight: bold; color: #ffd75e; }
+  .meter { height: 14px; background: #0a0f0a; border: 1px solid #2a4a22; border-radius: 8px; overflow: hidden; margin-top: 8px; }
+  .meter > div { height: 100%; background: linear-gradient(90deg, #57ff9d, #9dff57); width: 100%; transition: width .5s; }
+  .meter-lbl { font-size: .85em; color: #9db894; margin-top: 4px; }
+  .care-actions { flex: 1; min-width: 240px; }
+  .care-actions p { color: #c4d8b8; margin-bottom: 12px; }
+  .btn { display: inline-block; background: #9dff57; color: #0a0f0a; border: none; font-weight: bold; font-size: 1em; padding: 12px 20px; border-radius: 10px; cursor: pointer; margin: 0 8px 10px 0; }
+  .btn:hover { background: #b6ff85; }
+  .btn:disabled { background: #3a4a35; color: #7a8a72; cursor: not-allowed; }
+  .btn.ghost { background: transparent; color: #9dff57; border: 2px solid #9dff57; }
+  .btn.ghost:hover { background: rgba(157,255,87,.12); }
+  .cool { font-size: .85em; color: #9db894; min-height: 1.2em; }
+  #gameCanvas { width: 100%; max-width: 820px; height: 300px; background: #0d1a0d; border: 2px solid #2a4a22; border-radius: 12px; display: block; margin: 12px auto; touch-action: manipulation; }
+  .game-controls { text-align: center; }
+  .game-status { text-align: center; color: #ffd75e; font-weight: bold; min-height: 1.4em; margin-top: 6px; }
+  .chars img { width: 100%; border-radius: 12px; border: 2px solid #2a4a22; }
+  .char-list { columns: 2; margin-top: 14px; color: #c4d8b8; }
+  .char-list li { list-style: none; padding: 3px 0; }
+  .char-list b { color: #9dff57; }
+  .note { font-size: .85em; color: #7a8a72; margin-top: 12px; }
+  footer { text-align: center; color: #5a6a55; font-size: .85em; padding: 20px; }
+  @media (max-width: 600px) { h1 { font-size: 1.7em; } .char-list { columns: 1; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>THE CORRUPTED APES</h1>
+  <p class="tagline">They were poisoned. They were locked away. <b>Free them.</b></p>
+</header>
+<main>
+
+  <section>
+    <h2>🦍 Your Corrupted Ape — Vex</h2>
+    <p class="sub">Care for Vex every day. Each act of care heals the corruption a little — and earns Liberation Points.</p>
+    <div class="stats">
+      <div class="stat"><div class="num" id="points">0</div><div class="lbl">Liberation Points</div></div>
+      <div class="stat"><div class="num" id="streak">0</div><div class="lbl">Day Streak</div></div>
+      <div class="stat"><div class="num" id="freed">0</div><div class="lbl">Apes Freed (you)</div></div>
+    </div>
+    <div class="care-wrap">
+      <div class="vex-box">
+        <img id="vexImg" src="images/vex.webp" alt="Vex, the first Corrupted Ape">
+        <div class="stage-label" id="stageLabel">Heavily Corrupted</div>
+        <div class="meter"><div id="corruptionBar"></div></div>
+        <div class="meter-lbl">Corruption: <span id="corruptionPct">100</span>%</div>
+      </div>
+      <div class="care-actions">
+        <p>Feed, play and clean Vex. Every care action: <b>+10 points, −5% corruption</b>. At 0% corruption, Vex is <b>FREED</b> — and a new ape arrives to save.</p>
+        <button class="btn" id="btnFeed">🍖 Feed</button>
+        <button class="btn" id="btnPlay">🎾 Play</button>
+        <button class="btn" id="btnClean">🧼 Clean</button>
+        <div class="cool" id="coolMsg"></div>
+        <p style="margin-top:14px">Come back tomorrow to keep your streak alive. Streaks multiply nothing yet — but the most loyal liberators will be remembered.</p>
+        <button class="btn ghost" id="btnCheckin">📅 Daily Check-in</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>🏃 Escape Run — mini game</h2>
+    <p class="sub">Help Vex escape the quarantine guards. Jump the toxic barrels, grab the antidote vials. Every vial: <b>+5 points</b>. How far can you run?</p>
+    <canvas id="gameCanvas" width="820" height="300"></canvas>
+    <div class="game-controls">
+      <button class="btn" id="btnStart">▶ Start Run</button>
+      <button class="btn ghost" id="btnShare" style="display:none">Share score on X</button>
+    </div>
+    <div class="game-status" id="gameStatus">Press Start — SPACE / tap / click to jump.</div>
+    <p class="note">Tip: one jump clears one barrel. Two barrels close together need one well-timed jump — don't double-jump, there is none.</p>
+  </section>
+
+  <section class="chars">
+    <h2>👥 Meet the Corrupted</h2>
+    <p class="sub">Ten apes, ten kinds of pain — all waiting to be freed.</p>
+    <img src="images/characters.webp" alt="The ten Corrupted Apes">
+    <ul class="char-list">
+      <li><b>Vex</b> — The First Corrupted</li>
+      <li><b>Ash</b> — The Burned One</li>
+      <li><b>Volt</b> — The Spark</li>
+      <li><b>Rush</b> — The Escape Runner</li>
+      <li><b>Jinx</b> — The Gambler</li>
+      <li><b>Tag</b> — The Wall Painter</li>
+      <li><b>Echo</b> — The Soundkeeper</li>
+      <li><b>Bolt</b> — The Fixer</li>
+      <li><b>Ember</b> — The Firekeeper</li>
+      <li><b>Ox</b> — The Trader</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>🏆 Liberation Board</h2>
+    <p class="sub">Prototype: points live in your browser only. The real board runs on X — post your score with <b>#CorruptedApes</b> and the community counts it.</p>
+    <button class="btn ghost" id="btnShare2">Share my Liberation Points on X</button>
+    <p class="note">Free to play. No wallet needed. No purchase. The Corrupted Apes is a standalone project — a game first, a collection later.</p>
+  </section>
+
+</main>
+<footer>The Corrupted Apes — prototype game. Free them all.</footer>
+
+<script>
+(function(){
+  // ---------- state ----------
+  var store = window.localStorage;
+  var state = { points: 0, corruption: 100, streak: 0, freed: 0, lastCheckin: '' };
+  try {
+    var saved = JSON.parse(store.getItem('corruptedApes') || 'null');
+    if (saved) state = saved;
+  } catch(e) {}
+  function save(){ try { store.setItem('corruptedApes', JSON.stringify(state)); } catch(e){} }
+
+  var $ = function(id){ return document.getElementById(id); };
+  var CARE_COOLDOWN_MS = 10000; // 10s per action in this prototype
+  var lastCare = 0;
+
+  function stageInfo(c){
+    if (c <= 0)  return ['FREED! 🎉', 'none'];
+    if (c <= 25) return ['Almost Free', 'saturate(1.4) brightness(1.05)'];
+    if (c <= 50) return ['Recovering', 'saturate(1.1)'];
+    if (c <= 75) return ['Corrupted', 'saturate(0.75) brightness(0.9)'];
+    return ['Heavily Corrupted', 'saturate(0.45) brightness(0.75)'];
+  }
+  function render(){
+    $('points').textContent = state.points;
+    $('streak').textContent = state.streak;
+    $('freed').textContent = state.freed;
+    $('corruptionPct').textContent = state.corruption;
+    $('corruptionBar').style.width = state.corruption + '%';
+    var s = stageInfo(state.corruption);
+    $('stageLabel').textContent = s[0];
+    $('vexImg').style.filter = s[1] === 'none' ? 'saturate(1.6) brightness(1.1) drop-shadow(0 0 18px rgba(157,255,87,.7))' : s[1];
+  }
+  function care(action){
+    var now = Date.now();
+    if (now - lastCare < CARE_COOLDOWN_MS) {
+      var wait = Math.ceil((CARE_COOLDOWN_MS - (now - lastCare)) / 1000);
+      $('coolMsg').textContent = 'Vex is resting… try again in ' + wait + 's.';
+      return;
+    }
+    lastCare = now;
+    state.points += 10;
+    state.corruption = Math.max(0, state.corruption - 5);
+    $('coolMsg').textContent = action + ' — Vex feels a little better. +10 points.';
+    if (state.corruption === 0) {
+      state.freed += 1;
+      $('coolMsg').textContent = '🎉 VEX IS FREE! A new corrupted ape arrives tomorrow. +10 points.';
+      state.corruption = 100; // next ape arrives, fully corrupted
+    }
+    save(); render();
+  }
+  $('btnFeed').onclick = function(){ care('Fed Vex'); };
+  $('btnPlay').onclick = function(){ care('Played with Vex'); };
+  $('btnClean').onclick = function(){ care('Cleaned Vex'); };
+  $('btnCheckin').onclick = function(){
+    var today = new Date().toISOString().slice(0,10);
+    if (state.lastCheckin === today) { $('coolMsg').textContent = 'Already checked in today. Come back tomorrow!'; return; }
+    var y = new Date(Date.now() - 86400000).toISOString().slice(0,10);
+    state.streak = (state.lastCheckin === y) ? state.streak + 1 : 1;
+    state.lastCheckin = today;
+    state.points += 5;
+    $('coolMsg').textContent = 'Checked in! Streak: ' + state.streak + ' day(s). +5 points.';
+    save(); render();
+  };
+  function shareText(){
+    return 'I have ' + state.points + ' Liberation Points freeing Vex in The Corrupted Apes! #CorruptedApes';
+  }
+  $('btnShare2').onclick = function(){
+    window.open('https://x.com/intent/post?text=' + encodeURIComponent(shareText()), '_blank');
+  };
+
+  // ---------- runner mini game ----------
+  var canvas = $('gameCanvas'), ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height, GROUND = H - 46;
+  var vexImg = new Image(); vexImg.src = 'images/vex.webp';
+  var running = false, raf = null, speed = 5, score = 0, best = 0;
+  var player = { x: 60, y: GROUND - 64, w: 44, h: 64, vy: 0, jumping: false };
+  var obstacles = [], vials = [], spawnTimer = 0, frame = 0, lastScore = 0;
+
+  function resetGame(){
+    player.y = GROUND - player.h; player.vy = 0; player.jumping = false;
+    obstacles = []; vials = []; speed = 5; score = 0; spawnTimer = 0; frame = 0;
+  }
+  function jump(){
+    if (!running) return;
+    if (!player.jumping) { player.vy = -13; player.jumping = true; }
+  }
+  function rectsOverlap(a, b){
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    // skyline
+    ctx.fillStyle = '#0d1a0d'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#12260f';
+    for (var i = 0; i < 8; i++) { ctx.fillRect(i * 110 + 20, 90 + (i % 3) * 30, 60, H); }
+    // ground
+    ctx.fillStyle = '#1d3a17'; ctx.fillRect(0, GROUND, W, H - GROUND);
+    ctx.fillStyle = '#9dff57'; ctx.fillRect(0, GROUND, W, 3);
+    // vials
+    vials.forEach(function(v){
+      ctx.fillStyle = '#57ff9d';
+      ctx.beginPath(); ctx.arc(v.x + 11, v.y + 11, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0a0f0a'; ctx.font = 'bold 13px Arial'; ctx.textAlign = 'center';
+      ctx.fillText('+', v.x + 11, v.y + 16);
+    });
+    // barrels
+    obstacles.forEach(function(o){
+      ctx.fillStyle = '#3a6a2a'; ctx.fillRect(o.x, o.y, o.w, o.h);
+      ctx.fillStyle = '#9dff57'; ctx.fillRect(o.x, o.y + 8, o.w, 4); ctx.fillRect(o.x, o.y + o.h - 12, o.w, 4);
+      ctx.fillStyle = '#ffd75e'; ctx.font = 'bold 16px Arial'; ctx.textAlign = 'center';
+      ctx.fillText('☠', o.x + o.w / 2, o.y + o.h / 2 + 6);
+    });
+    // player
+    if (vexImg.complete && vexImg.naturalWidth) {
+      ctx.drawImage(vexImg, player.x, player.y, player.w, player.h);
+    } else {
+      ctx.fillStyle = '#9dff57'; ctx.fillRect(player.x, player.y, player.w, player.h);
+    }
+    // HUD
+    ctx.fillStyle = '#e8f5e0'; ctx.font = 'bold 18px Arial'; ctx.textAlign = 'left';
+    ctx.fillText('Score: ' + score + '   Best: ' + best, 14, 28);
+  }
+  function step(){
+    if (!running) return;
+    frame++;
+    speed = 5 + Math.floor(score / 150);
+    // physics
+    player.vy += 0.7; player.y += player.vy;
+    if (player.y >= GROUND - player.h) { player.y = GROUND - player.h; player.vy = 0; player.jumping = false; }
+    // spawn
+    spawnTimer--;
+    if (spawnTimer <= 0) {
+      if (Math.random() < 0.6) obstacles.push({ x: W + 10, y: GROUND - 44, w: 34, h: 44 });
+      else vials.push({ x: W + 10, y: GROUND - 90 - Math.random() * 60, w: 22, h: 22 });
+      spawnTimer = 55 + Math.floor(Math.random() * 45);
+    }
+    obstacles.forEach(function(o){ o.x -= speed; });
+    vials.forEach(function(v){ v.x -= speed; });
+    obstacles = obstacles.filter(function(o){ return o.x + o.w > 0; });
+    vials = vials.filter(function(v){ return v.x + v.w > 0; });
+    // collisions
+    var p = { x: player.x + 6, y: player.y + 4, w: player.w - 12, h: player.h - 6 };
+    for (var i = 0; i < obstacles.length; i++) {
+      if (rectsOverlap(p, obstacles[i])) { endGame(); return; }
+    }
+    for (var j = vials.length - 1; j >= 0; j--) {
+      if (rectsOverlap(p, vials[j])) { vials.splice(j, 1); score += 10; }
+    }
+    score += 1;
+    draw();
+    raf = requestAnimationFrame(step);
+  }
+  function endGame(){
+    running = false;
+    cancelAnimationFrame(raf);
+    lastScore = score;
+    if (score > best) best = score;
+    state.points += Math.floor(score / 10) * 5;
+    save(); render();
+    $('gameStatus').textContent = 'Caught! Score: ' + score + ' — +' + (Math.floor(score / 10) * 5) + ' Liberation Points. Best: ' + best + '.';
+    $('btnShare').style.display = 'inline-block';
+    $('btnStart').textContent = '▶ Run again';
+    draw();
+  }
+  $('btnStart').onclick = function(){
+    resetGame(); running = true;
+    $('gameStatus').textContent = 'Run! SPACE / tap / click to jump.';
+    $('btnShare').style.display = 'none';
+    $('btnStart').textContent = '▶ Running…';
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(step);
+  };
+  $('btnShare').onclick = function(){
+    var t = 'I scored ' + lastScore + ' in the Escape Run and earned Liberation Points in The Corrupted Apes! Can you beat me? #CorruptedApes';
+    window.open('https://x.com/intent/post?text=' + encodeURIComponent(t), '_blank');
+  };
+  document.addEventListener('keydown', function(e){
+    if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); jump(); }
+  });
+  canvas.addEventListener('pointerdown', function(){ jump(); });
+  render(); draw();
+})();
+</script>
+</body>
+</html>
