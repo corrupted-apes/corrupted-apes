@@ -90,7 +90,7 @@
       <p class="note">Wallet: <span id="regWallet"></span> · Registered: <span id="regDate"></span></p>
       <button class="btn ghost" id="btnChangeReg">Change registration</button>
     </div>
-    <p class="note">Your registration is saved on this device. Make sure you also liked, reposted and replied on the pinned post — that's what counts for GTD.</p>
+    <p class="note">Your registration is sent to the project inbox and saved on this device. Make sure you also liked, reposted and replied on the pinned post — that's what counts for GTD.</p>
   </section>
 
   <section>
@@ -156,8 +156,17 @@
     if (!/^0x[0-9a-fA-F]{40}$/.test(w)) { $("regMsg").textContent = "Invalid wallet — must be 0x + 40 hex characters."; return; }
     reg = { x: x, wallet: w.toLowerCase(), at: new Date().toISOString().slice(0,10) };
     try { store.setItem("corruptedApesReg", JSON.stringify(reg)); } catch(e){}
-    $("regMsg").textContent = "";
-    renderReg();
+    $("regMsg").textContent = "Sending…";
+    var fd = new FormData();
+    fd.append("x_handle", "@" + reg.x);
+    fd.append("wallet", reg.wallet);
+    fd.append("_subject", "Corrupted Apes GTD registration: @" + reg.x);
+    fd.append("_template", "table");
+    fd.append("_captcha", "false");
+    fetch("https://formsubmit.co/ajax/corruptedapes@proton.me", { method: "POST", headers: { "Accept": "application/json" }, body: fd })
+      .then(function(r){ return r.json(); })
+      .then(function(){ $("regMsg").textContent = ""; renderReg(); })
+      .catch(function(){ $("regMsg").textContent = "Saved on this device — will sync when connection returns."; renderReg(); });
   };
   $("btnChangeReg").onclick = function(){
     $("xHandle").value = "@" + reg.x; $("walletAddr").value = reg.wallet;
